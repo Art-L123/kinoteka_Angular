@@ -1,0 +1,101 @@
+<h2>Личный кабинет</h2>
+
+<div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap; margin-bottom: 15px;">
+  <span>Всего: {{ stats().total }} · Смотрю: {{ stats().watching }} · Избранных: {{ stats().favorites }}</span>
+  <button (click)="logout()">Выйти</button>
+</div>
+
+<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 15px;">
+  <input placeholder="Поиск по названию..." [value]="search()" (input)="search.set($any($event.target).value)">
+
+  <select [value]="genreFilter()" (change)="genreFilter.set($any($event.target).value)">
+    <option value="все">Все жанры</option>
+    @for (g of genres; track g) {
+      <option [value]="g">{{ g }}</option>
+    }
+  </select>
+
+  <label>
+    <input type="checkbox" [checked]="onlyFavorite()" (change)="onlyFavorite.set($any($event.target).checked)">
+    Только избранное
+  </label>
+
+  <label>
+    <input type="checkbox" [checked]="sortAlpha()" (change)="sortAlpha.set($any($event.target).checked)">
+    По алфавиту
+  </label>
+
+  <button (click)="startAdd()">+ Добавить</button>
+</div>
+
+@if (isFormOpen()) {
+  <div class="card" style="margin-bottom: 15px;">
+    <h3>{{ editingId() === null ? 'Новая запись' : 'Редактирование' }}</h3>
+
+    <p>Название:<br>
+      <input [value]="formTitle()" (input)="formTitle.set($any($event.target).value)">
+    </p>
+    <p>Тип:
+      <select [value]="formType()" (change)="formType.set($any($event.target).value)">
+        <option value="film">Фильм</option>
+        <option value="series">Сериал</option>
+      </select>
+    </p>
+    <p>Жанры (через запятую):<br>
+      <input [value]="formGenres()" (input)="formGenres.set($any($event.target).value)">
+    </p>
+    <p>Статус:
+      <select [value]="formStatus()" (change)="formStatus.set($any($event.target).value)">
+        <option value="watching">Смотрю</option>
+        <option value="watched">Посмотрел</option>
+        <option value="dropped">Брошено</option>
+      </select>
+    </p>
+    @if (formType() === 'series') {
+      <p>Сезон: <input type="number" [value]="formSeason()" (input)="formSeason.set(+$any($event.target).value)"></p>
+      <p>Серия: <input type="number" [value]="formEpisode()" (input)="formEpisode.set(+$any($event.target).value)"></p>
+    }
+    @if (formStatus() === 'watched') {
+      <p>Оценка (1–10): <input type="number" min="1" max="10" [value]="formRating()" (input)="formRating.set(+$any($event.target).value)"></p>
+    }
+
+    <button (click)="saveForm()">Сохранить</button>
+    <button (click)="closeForm()">Отмена</button>
+  </div>
+}
+
+@for (item of filtered(); track item.id) {
+  <div class="card">
+    <div>
+      <b>{{ item.title }}</b>
+      <span style="color: #777;">({{ item.type === 'film' ? 'фильм' : 'сериал' }} · {{ item.genres.join(', ') }})</span>
+      @if (item.isFavorite) {
+        <span style="color: orange;">★</span>
+      }
+    </div>
+    <div style="margin-top: 4px;">
+      Статус: {{ statusText(item.status) }}
+      @if (item.type === 'series') {
+        · {{ item.season }} сезон, {{ item.episode }} серия
+        <button (click)="changeEpisode(item, 1)">+ серия</button>
+        <button (click)="changeEpisode(item, -1)">− серия</button>
+      }
+    </div>
+    @if (item.status === 'watched') {
+      <div style="margin-top: 4px;">
+        Оценка:
+        @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
+          <button class="star" (click)="setRating(item, i)"
+                  [style.color]="i <= item.rating ? 'orange' : '#ccc'">★</button>
+        }
+      </div>
+    }
+    <div style="margin-top: 8px;">
+      <button (click)="toggleFavorite(item)">{{ item.isFavorite ? 'Убрать из избранного' : 'В избранное ☆' }}</button>
+      <button (click)="startEdit(item)">Изменить</button>
+      <button (click)="remove(item)">Удалить</button>
+    </div>
+  </div>
+} @empty {
+  <p>Ничего не найдено. Измените фильтры или добавьте запись.</p>
+}
